@@ -3,7 +3,7 @@
 **A read-only, enforcement-aware auditor for the Active Directory Certificate Services escalation paths ESC1 through ESC17.** It enumerates your PKI the way an attacker would, grades each finding against the domain controller's *actual* strong-certificate-binding posture, and tells you the exact evidence, the precise fix, and the event that would catch exploitation - for every one of the seventeen paths.
 
 ```
-$ adcs-audit -u alice@corp.test -p 'Summer2025!' -dc-ip 172.16.155.10
+$ adcs-audit -u alice@corp.test -p 'P@ssw0rd!' -dc-ip 172.16.155.10
 ```
 
 ## What it is
@@ -95,7 +95,7 @@ adcs-audit -dc-ip <DC_IP> [-u user[@domain]] [-p password | -hashes [LM]:NT | -k
 
 ```bash
 # Linux, explicit credentials (the lab regression target):
-adcs-audit -u alice@corp.test -p 'Summer2025!' -dc-ip 172.16.155.10
+adcs-audit -u alice@corp.test -p 'P@ssw0rd!' -dc-ip 172.16.155.10
 
 # Pass-the-hash:
 adcs-audit -u alice -d corp.test -hashes :a1b2c3... -dc-ip 172.16.155.10
@@ -191,7 +191,7 @@ Audit mode is the default and is unchanged. When a customer asks you to *demonst
 
 ```bash
 # Linux pentest box: audit + per-finding playbook straight into the customer report
-adcs-audit -u alice@corp.test -p 'Summer2025!' -dc-ip 172.16.155.10 --test --markdown engagement.md
+adcs-audit -u alice@corp.test -p 'P@ssw0rd!' -dc-ip 172.16.155.10 --test --markdown engagement.md
 
 # Machine-readable: each finding gains an "exploit_plan" object
 adcs-audit -u alice@corp.test -p '...' -dc-ip 172.16.155.10 --test --json plans.json
