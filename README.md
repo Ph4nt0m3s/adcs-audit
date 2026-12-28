@@ -14,7 +14,7 @@ $ adcs-audit -u alice@corp.test -p 'Summer2025!' -dc-ip 172.16.155.10
 
 It is **read-only and defensive**. It audits; it does **not** enroll, it does **not** request or forge certificates, it does **not** exploit anything, and it never writes to the directory or to the CA. It performs only LDAP searches and remote-registry (RRP) *reads*. **It is safe to run in production.**
 
-If you want the offensive counterparts (which do enroll and exploit), use Certipy or Certify - this tool deliberately does neither.
+For an **authorized** penetration test there is an opt-in [**test mode**](#test-mode--exploitation-playbook) (`--test`) that additionally *prints* the exact Certipy/Certify commands to reproduce each finding. Even in test mode the tool only emits text - it never runs an attack itself. The offensive counterparts that actually enroll and exploit are Certipy and Certify; this tool points you at them but deliberately runs neither.
 
 ## Why it is different
 
@@ -111,6 +111,10 @@ adcs-audit -u alice@corp.test -p '...' -dc-ip 172.16.155.10 --json out.json --ma
 
 # LDAP-only (skip the remote-registry and web probes):
 adcs-audit -u alice@corp.test -p '...' -dc-ip 172.16.155.10 --no-rrp --no-web
+
+# Authorized engagement: also print the per-finding Certipy/Certify exploitation playbook
+# into the Markdown deliverable (test mode - still read-only, it only prints commands):
+adcs-audit -u alice@corp.test -p '...' -dc-ip 172.16.155.10 --test --markdown report.md
 ```
 
 Run `adcs-audit -h` for the full option list.
@@ -118,7 +122,7 @@ Run `adcs-audit -h` for the full option list.
 ### Sample output (sanitized)
 
 ```
-== adcs-audit ==  v0.1.0
+== adcs-audit ==  v0.2.0
 Domain            : CORP.TEST
 Domain SID        : S-1-5-21-...
 Enforcement source: assumed
@@ -178,6 +182,30 @@ Two registry values decide whether a whole family of certificate attacks still w
 - **`--json [PATH]`** - a stable schema with `enforcement`, `summary`, `collection_notes` and a `findings` array (each finding's full evidence/remediation/detection). Writes to `PATH`, or to stdout if `PATH` is omitted.
 - **`--markdown [PATH]`** - a report suitable for a ticket or wiki.
 - **Exit code** - `1` when any critical finding is present, `0` otherwise, `2` on an operational error.
+
+## Test mode / exploitation playbook
+
+> **Authorized testing only.** Test mode prints the commands that *reproduce and exploit* the findings - they request certificates, rewrite directory attributes, and can grant domain-wide privileges. Run those commands only against systems you are explicitly authorized to test, within the scope and rules of engagement of a written agreement. `adcs-audit` itself stays **read-only** in every mode: `--test` only *prints* the commands, it never enrolls, requests, relays, writes, or runs Certipy for you.
+
+Audit mode is the default and is unchanged. When a customer asks you to *demonstrate* a path rather than just report it, add `--test` (alias `--exploit-plan`). For every finding the auditor produced, the tool appends an **Exploitation plan** block: the exact operator command sequence - with this environment's real CA name/host, template, target principal, domain SID and OID link already filled in - so you can copy-paste it during the engagement.
+
+```bash
+# Linux pentest box: audit + per-finding playbook straight into the customer report
+adcs-audit -u alice@corp.test -p 'Summer2025!' -dc-ip 172.16.155.10 --test --markdown engagement.md
+
+# Machine-readable: each finding gains an "exploit_plan" object
+adcs-audit -u alice@corp.test -p '...' -dc-ip 172.16.155.10 --test --json plans.json
+```
+
+On Windows (admin workstation), the same flag works; where Certify (the SpecterOps C# tool) is the standard choice for a path - the enrollment flows (ESC1/ESC2/ESC3) and request-SAN injection - each plan lists the `Certify.exe` equivalent alongside Certipy.
+
+What the plans do and do not fill in:
+
+- **Filled from the finding/environment:** CA common name and host, template name, the vulnerable principals, the target's example SID (the domain SID this run read, + the Administrator RID `500`), the linked group for ESC13, the DC IP, and the enforcement posture.
+- **Documented placeholders** (listed once at the top of the output) for values that depend on the account *you* control: `<attacker-user>` / `<attacker-password>` (your enrolling account), `<victim-account>` (an account you can rewrite), `<target-sam>` / `<target-upn>`, `<request-id>`, output file names, etc. The tool never invents a SID or UPN it does not actually hold.
+- **Enforcement-aware and honest:** a path the grader downgraded - e.g. ESC9 at INFO on a Full-Enforcement DC - is marked `CONDITIONAL`, with the precondition it needs (a weakened DC, or the ESC6 combination) and a note that it is *expected to fail* on the audited posture. Paths with no attack (the enforcement baseline, ESC12's host/HSM case, an unreachable ESC8 surface, an ESC2/3 target template) are marked `NO ATTACK` with the reason.
+
+**Command provenance.** The Certipy commands target **Certipy 5.1.0** and were validated against its argument surface (5.1.0 differs from 4.x - for example `certipy template`/`account` do not take `-ca`, so those steps use the `-u/-p/-dc-ip` LDAP form). Certify command syntax follows SpecterOps' published documentation and is flagged in the output as version-dependent (verify against your build). A short `certipy find … -vulnerable` line and the authorized-use disclaimer head every test-mode report.
 
 ## Limitations and scope
 

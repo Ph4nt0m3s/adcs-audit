@@ -72,6 +72,12 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--markdown", nargs="?", const="-", metavar="PATH", help="write Markdown (to PATH, or stdout if PATH omitted)")
     out.add_argument("--no-color", action="store_true", help="disable ANSI colors")
     out.add_argument("--force-color", action="store_true", help="force ANSI colors even when not a TTY")
+    out.add_argument(
+        "--test", "--exploit-plan", dest="test_mode", action="store_true",
+        help="TEST MODE (authorized engagements): also print a per-finding exploitation "
+             "playbook of the exact Certipy/Certify commands to reproduce each finding. "
+             "Still read-only - it only PRINTS commands; it never runs an attack.",
+    )
 
     p.add_argument("-v", "--verbose", action="count", default=0, help="-v info, -vv debug")
     p.add_argument("--version", action="version", version=f"adcs-audit {__version__}")
@@ -128,24 +134,27 @@ def main(argv=None) -> int:
     json_stdout = args.json == "-"
     md_stdout = args.markdown == "-"
 
+    tm = dict(test_mode=args.test_mode, dc_ip=args.dc_ip, dc_host=args.dc_host)
+
     if args.json and args.json != "-":
         with open(args.json, "w", encoding="utf-8") as fh:
-            render_json(findings, ctx, fh)
+            render_json(findings, ctx, fh, **tm)
         logging.info("Wrote JSON report to %s", args.json)
     if args.markdown and args.markdown != "-":
         with open(args.markdown, "w", encoding="utf-8") as fh:
-            render_markdown(findings, ctx, fh)
+            render_markdown(findings, ctx, fh, **tm)
         logging.info("Wrote Markdown report to %s", args.markdown)
 
     if json_stdout:
-        render_json(findings, ctx, sys.stdout)
+        render_json(findings, ctx, sys.stdout, **tm)
     elif md_stdout:
-        render_markdown(findings, ctx, sys.stdout)
+        render_markdown(findings, ctx, sys.stdout, **tm)
     else:
         render_console(
             findings, ctx, sys.stdout,
             force_color=args.force_color and not args.no_color,
             no_color=args.no_color,
+            **tm,
         )
 
     return 1 if has_critical(findings) else 0

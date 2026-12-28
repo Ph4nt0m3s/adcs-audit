@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "adcs-audit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read-only, enforcement-aware auditor for the Active Directory Certificate Services ESC1-ESC17 escalation paths."
 readme = "README.md"
 requires-python = ">=3.10"
